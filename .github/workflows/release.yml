@@ -65,6 +65,10 @@ jobs:
         if: steps.check.outputs.skip != 'true'
         uses: peter-evans/create-pull-request@v7
         with:
+          # All automation commits carry the confium-ci authorship
+          # (owner law, 2026-12-12) — never github-actions[bot].
+          author: "confium-ci <confium@ribose.com>"
+          committer: "confium-ci <confium@ribose.com>"
           commit-message: "chore: bump formulae to ${{ steps.latest.outputs.tag }}"
           title: "chore: bump formulae to ${{ steps.latest.outputs.tag }}"
           body: |
