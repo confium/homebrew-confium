@@ -26,20 +26,28 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Fetch latest upstream tag
+      - name: Fetch latest upstream version
+        # The engine does not create GitHub Release objects (release-plz
+        # runs with git_release_enable = false) and pushes per-crate tags
+        # (`confium-cli-vX.Y.Z`), so `releases/latest` would stay frozen at
+        # the last manually-created release (v0.7.0). The crates.io version
+        # of the CLI crate is the authoritative latest engine version.
         id: latest
         run: |
-          TAG=$(gh api repos/confium/confium/releases/latest --jq '.tag_name')
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION=$(curl -sf \
+            -A "confium-homebrew-tap (support@ribose.com)" \
+            https://crates.io/api/v1/crates/confium-cli | jq -r '.crate.max_version')
+          if [ -z "$VERSION" ] || [ "$VERSION" = "null" ]; then
+            echo "::error::could not resolve the latest confium-cli version from crates.io"
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Check if already on this version
         id: check
         run: |
           CURRENT=$(grep -E '^  url' Formula/confium.rb | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1)
-          if [ "$CURRENT" = "${{ steps.latest.outputs.tag }}" ]; then
+          if [ "$CURRENT" = "v${{ steps.latest.outputs.version }}" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -49,7 +57,7 @@ jobs:
         if: steps.check.outputs.skip != 'true'
         id: sha
         run: |
-          URL="https://github.com/confium/confium/archive/refs/tags/${{ steps.latest.outputs.tag }}.tar.gz"
+          URL="https://github.com/confium/confium/archive/refs/tags/confium-cli-v${{ steps.latest.outputs.version }}.tar.gz"
           SHA=$(curl -sL "$URL" | sha256sum | cut -d' ' -f1)
           echo "sha=${SHA}" >> "$GITHUB_OUTPUT"
 
@@ -57,7 +65,7 @@ jobs:
         if: steps.check.outputs.skip != 'true'
         run: |
           for f in Formula/*.rb; do
-            sed -i 's|url .*|url "https://github.com/confium/confium/archive/refs/tags/${{ steps.latest.outputs.tag }}.tar.gz"|' "$f"
+            sed -i 's|url .*|url "https://github.com/confium/confium/archive/refs/tags/confium-cli-v${{ steps.latest.outputs.version }}.tar.gz"|' "$f"
             sed -i 's|sha256 .*|sha256 "${{ steps.sha.outputs.sha }}"|' "$f"
           done
 
@@ -69,11 +77,11 @@ jobs:
           # (owner law, 2026-12-12) — never github-actions[bot].
           author: "confium-ci <confium@ribose.com>"
           committer: "confium-ci <confium@ribose.com>"
-          commit-message: "chore: bump formulae to ${{ steps.latest.outputs.tag }}"
-          title: "chore: bump formulae to ${{ steps.latest.outputs.tag }}"
+          commit-message: "chore: bump formulae to ${{ steps.latest.outputs.version }}"
+          title: "chore: bump formulae to ${{ steps.latest.outputs.version }}"
           body: |
-            Auto-bumped from upstream release [${{ steps.latest.outputs.tag }}](https://github.com/confium/confium/releases/tag/${{ steps.latest.outputs.tag }}).
-          branch: auto/bump-${{ steps.latest.outputs.tag }}
+            Auto-bumped from the latest upstream `confium-cli` version [${{ steps.latest.outputs.version }}](https://crates.io/crates/confium-cli) (tag `confium-cli-v${{ steps.latest.outputs.version }}`).
+          branch: auto/bump-${{ steps.latest.outputs.version }}
           labels: auto-update
 
       - name: Enable auto-merge
@@ -85,5 +93,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh pr merge --auto --rebase \
-            "auto/bump-${{ steps.latest.outputs.tag }}" \
+            "auto/bump-${{ steps.latest.outputs.version }}" \
             || echo "auto-merge not available (checks pending or protection) — PR stays open"
