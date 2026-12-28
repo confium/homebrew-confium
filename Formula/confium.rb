@@ -15,9 +15,9 @@
 class Confium < Formula
   desc "Threshold-native trust infrastructure — CLI"
   homepage "https://www.confium.org/"
-  url "https://github.com/confium/confium/archive/refs/tags/confium-cli-v0.10.25.tar.gz"
+  url "https://github.com/confium/confium/archive/refs/tags/confium-cli-v0.10.26.tar.gz"
   # SHA-256 of the tarball above. PLACEHOLDER until the auto-bump workflow runs.
-  sha256 "ebfc3cc62cbca4fd7baccc215fdb38f4293b6129fa16f98787f08d8e984a235f"
+  sha256 "303f0e964aa35bf5dc9e0dc4beac9d8f58cd4d87e158c345c5972532d4facdd3"
   license "BSD-2-Clause"
   head "https://github.com/confium/confium.git", branch: "main"
 
