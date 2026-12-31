@@ -8,8 +8,8 @@
 class ConfiumSignerd < Formula
   desc "Confium threshold signing daemon"
   homepage "https://www.confium.org/threshold/"
-  url "https://github.com/confium/confium/archive/refs/tags/confium-cli-v0.10.42.tar.gz"
-  sha256 "edc1181ae4b1ca60bb80dc995931f9f361cb91948ccbac99c0f80ae89ca8ba43"
+  url "https://github.com/confium/confium/archive/refs/tags/confium-cli-v0.10.43.tar.gz"
+  sha256 "b46dcab8a817562fcc1f89a327ec76c62bf9f363472e9e49a626f6e2f2ca409e"
   license "BSD-2-Clause"
   head "https://github.com/confium/confium.git", branch: "main"
 
